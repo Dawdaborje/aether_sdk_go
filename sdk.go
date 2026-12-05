@@ -138,36 +138,33 @@ func isConflict(err error) bool {
 func checkReply(raw json.RawMessage) error {
 	var r map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &r); err != nil {
-		return &Error{Kind: KindJSON, Message: err.Error()}
+		return nil // not an object (a list, text): never a failure reply
 	}
-	if okRaw, ok := r["ok"]; ok {
-		var success bool
-		if json.Unmarshal(okRaw, &success) == nil && success {
-			return nil
-		}
+	if _, ok := r["ok"]; ok {
+		return nil // a record may legitimately have fields called `error` and `kind`
 	}
 	var message, kind string
-	if json.Unmarshal(r["error"], &message) == nil && json.Unmarshal(r["kind"], &kind) == nil && kind != "" {
-		ekind := ErrorKind(kind)
-		switch kind {
-		case "capability":
-			ekind = KindCapability
-		case "model":
-			ekind = KindModel
-		case "invalid_payload":
-			ekind = KindInvalidRequest
-		case "not_implemented":
-			ekind = KindNotImplemented
-		case "unknown_command":
-			ekind = KindUnknownCommand
-		case "db":
-			ekind = KindDatabase
-		case "denied", "refused":
-			ekind = KindMessage
-		}
-		return &Error{Kind: ekind, Message: message}
+	if json.Unmarshal(r["error"], &message) != nil || json.Unmarshal(r["kind"], &kind) != nil {
+		return nil
 	}
-	return nil
+	ekind := KindKernel
+	switch kind {
+	case "capability":
+		ekind = KindCapability
+	case "model":
+		ekind = KindModel
+	case "invalid_payload":
+		ekind = KindInvalidRequest
+	case "not_implemented":
+		ekind = KindNotImplemented
+	case "unknown_command":
+		ekind = KindUnknownCommand
+	case "db":
+		ekind = KindDatabase
+	case "denied", "refused":
+		ekind = KindMessage
+	}
+	return &Error{Kind: ekind, Message: message}
 }
 
 func data(raw json.RawMessage) json.RawMessage {

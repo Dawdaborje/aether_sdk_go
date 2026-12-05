@@ -275,6 +275,9 @@ func (f Filter) value() map[string]any {
 	}
 	return f.Expr
 }
+
+// MatchesAll reports whether the filter has no clauses.
+func (f Filter) MatchesAll() bool        { return len(f.Expr) == 0 }
 func (f Filter) And(other Filter) Filter { return joinFilter("and", f, other) }
 func (f Filter) Or(other Filter) Filter  { return joinFilter("or", f, other) }
 func Not(f Filter) Filter                { return Filter{Expr: map[string]any{"not": f.value()}} }

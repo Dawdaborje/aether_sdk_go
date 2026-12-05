@@ -627,3 +627,46 @@ func (s *Records) NextNumber(ctx context.Context, series, prefix string, width i
 	_ = json.Unmarshal(rec["next"], &n)
 	return fmt.Sprintf("%s%0*d", prefix, width, n), nil
 }
+
+// Text is a text field of a record; empty text counts as no value.
+func (s *Records) Text(record map[string]any, field string) (string, bool) {
+	v, ok := record[field].(string)
+	return v, ok && v != ""
+}
+
+// IDOf is the record's id.
+func (s *Records) IDOf(record map[string]any) (string, error) {
+	if id, ok := s.Text(record, "id"); ok {
+		return id, nil
+	}
+	return "", MessageError("the record has no id")
+}
+
+// Pick keeps only the fields of input named in names: what a caller is allowed to set.
+func (s *Records) Pick(input map[string]any, names ...string) map[string]any {
+	out := map[string]any{}
+	for _, n := range names {
+		if v, ok := input[n]; ok {
+			out[n] = v
+		}
+	}
+	return out
+}
+
+// IsOff reports whether a boolean field is explicitly false (an absent field is not).
+func (s *Records) IsOff(record map[string]any, field string) bool {
+	v, ok := record[field].(bool)
+	return ok && !v
+}
+
+// Today is today's date in UTC as YYYY-MM-DD.
+func (s *Records) Today(ctx context.Context) (string, error) {
+	info, err := s.c.Context.Current(ctx)
+	if err != nil {
+		return "", err
+	}
+	if t := info.Today(); t != "" {
+		return t, nil
+	}
+	return "", MessageError("the kernel did not say what day it is")
+}

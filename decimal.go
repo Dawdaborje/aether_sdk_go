@@ -110,7 +110,7 @@ func (d Decimal) WithScale(scale uint32) (Decimal, error) {
 		q, r := new(big.Int), new(big.Int)
 		q.QuoRem(n, div, r)
 		if r.Sign() != 0 {
-			return Decimal{}, MessageError("changing scale would lose decimal digits")
+			return Decimal{}, MessageError("the number has more digits after the point than allowed")
 		}
 		n = q
 	}
